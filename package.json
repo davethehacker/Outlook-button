@@ -1,0 +1,26 @@
+{
+  "name": "outlook-forward-as-attachment",
+  "version": "1.0.0",
+  "description": "Outlook Web Add-in that forwards the current email as an attachment to a predefined address. Compatible with Exchange 2016+ on-premises.",
+  "scripts": {
+    "start": "npx http-server . -p 3000 -S -C certs/localhost.crt -K certs/localhost.key --cors",
+    "start-http": "npx http-server . -p 3000 --cors",
+    "generate-certs": "mkdir -p certs && openssl req -x509 -newkey rsa:2048 -keyout certs/localhost.key -out certs/localhost.crt -days 365 -nodes -subj '/CN=localhost'",
+    "sideload": "echo 'To sideload: Open Outlook > File > Manage Add-ins > Add from file > Select manifest.xml'",
+    "validate": "npx office-addin-manifest validate manifest.xml"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "office-addin-manifest": "^1.13.0"
+  },
+  "keywords": [
+    "outlook",
+    "add-in",
+    "forward",
+    "attachment",
+    "exchange",
+    "on-premises",
+    "ews"
+  ],
+  "license": "MIT"
+}
