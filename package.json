@@ -1,7 +1,7 @@
 {
-  "name": "outlook-forward-as-attachment",
-  "version": "1.0.0",
-  "description": "Outlook Web Add-in that forwards the current email as an attachment to a predefined address. Compatible with Exchange 2016+ on-premises.",
+  "name": "outlook-report-suspicious-email",
+  "version": "1.1.0",
+  "description": "Outlook Web Add-in that adds a Report Suspicious Email button to forward emails as attachments to the security team. Compatible with Exchange 2016+ on-premises.",
   "scripts": {
     "start": "npx http-server . -p 3000 -S -C certs/localhost.crt -K certs/localhost.key --cors",
     "start-http": "npx http-server . -p 3000 --cors",

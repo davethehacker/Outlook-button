@@ -1,11 +1,11 @@
 /* global Office, ForwardConfig */
 
 /**
- * Forward as Attachment – Outlook Web Add-in Command
+ * Report Suspicious Email – Outlook Web Add-in Command
  *
  * Uses EWS (makeEwsRequestAsync) to create a new message with the
  * currently open email attached as an ItemAttachment, then sends it
- * to the configured recipient address.
+ * to the security team address defined in config.js.
  *
  * Compatible with Exchange 2016+ on-premises (Mailbox requirement set 1.5).
  */
@@ -16,16 +16,6 @@
   Office.initialize = function () {
     // Initialization complete – commands are now available.
   };
-
-  /**
-   * Returns the configured forward-to email address.
-   * Checks Outlook roaming settings first, then falls back to config.js default.
-   */
-  function getForwardToEmail() {
-    var settings = Office.context.roamingSettings;
-    var saved = settings.get("forwardToEmail");
-    return saved || ForwardConfig.FORWARD_TO_EMAIL;
-  }
 
   /**
    * Escapes XML special characters in a string.
@@ -41,12 +31,10 @@
   }
 
   /**
-   * Builds the EWS CreateItem SOAP envelope to send a new message
-   * with the original email attached as an ItemAttachment.
+   * Builds the EWS CreateItem SOAP envelope to save a draft (no send).
    */
-  function buildCreateItemRequest(itemId, toEmail, subject) {
-    var soapEnvelope =
-      '<?xml version="1.0" encoding="utf-8"?>' +
+  function buildCreateDraftRequest(toEmail, subject) {
+    return '<?xml version="1.0" encoding="utf-8"?>' +
       '<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' +
       '  xmlns:xsd="http://www.w3.org/2001/XMLSchema"' +
       '  xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"' +
@@ -56,11 +44,14 @@
       '  <t:RequestServerVersion Version="Exchange2013"/>' +
       '</soap:Header>' +
       '<soap:Body>' +
-      '  <m:CreateItem MessageDisposition="SendAndSaveCopy">' +
+      '  <m:CreateItem MessageDisposition="SaveOnly">' +
+      '    <m:SavedItemFolderId>' +
+      '      <t:DistinguishedFolderId Id="drafts"/>' +
+      '    </m:SavedItemFolderId>' +
       '    <m:Items>' +
       '      <t:Message>' +
       '        <t:Subject>' + escapeXml(subject) + '</t:Subject>' +
-      '        <t:Body BodyType="Text">This message was forwarded as an attachment by the Forward as Attachment add-in.</t:Body>' +
+      '        <t:Body BodyType="Text">This email was reported as suspicious via the Report Suspicious Email add-in.</t:Body>' +
       '        <t:ToRecipients>' +
       '          <t:Mailbox>' +
       '            <t:EmailAddress>' + escapeXml(toEmail) + '</t:EmailAddress>' +
@@ -71,8 +62,6 @@
       '  </m:CreateItem>' +
       '</soap:Body>' +
       '</soap:Envelope>';
-
-    return soapEnvelope;
   }
 
   /**
@@ -80,8 +69,7 @@
    * email as an ItemAttachment to a draft message.
    */
   function buildCreateAttachmentRequest(parentItemId, originalItemId, attachmentName) {
-    var soapEnvelope =
-      '<?xml version="1.0" encoding="utf-8"?>' +
+    return '<?xml version="1.0" encoding="utf-8"?>' +
       '<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' +
       '  xmlns:xsd="http://www.w3.org/2001/XMLSchema"' +
       '  xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"' +
@@ -105,16 +93,13 @@
       '  </m:CreateAttachment>' +
       '</soap:Body>' +
       '</soap:Envelope>';
-
-    return soapEnvelope;
   }
 
   /**
    * Builds the EWS SendItem SOAP envelope to send a draft message.
    */
   function buildSendItemRequest(itemId, changeKey) {
-    var soapEnvelope =
-      '<?xml version="1.0" encoding="utf-8"?>' +
+    return '<?xml version="1.0" encoding="utf-8"?>' +
       '<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' +
       '  xmlns:xsd="http://www.w3.org/2001/XMLSchema"' +
       '  xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"' +
@@ -134,45 +119,6 @@
       '  </m:SendItem>' +
       '</soap:Body>' +
       '</soap:Envelope>';
-
-    return soapEnvelope;
-  }
-
-  /**
-   * Builds the EWS CreateItem SOAP envelope to save a draft (no send).
-   */
-  function buildCreateDraftRequest(toEmail, subject) {
-    var soapEnvelope =
-      '<?xml version="1.0" encoding="utf-8"?>' +
-      '<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' +
-      '  xmlns:xsd="http://www.w3.org/2001/XMLSchema"' +
-      '  xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"' +
-      '  xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types"' +
-      '  xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages">' +
-      '<soap:Header>' +
-      '  <t:RequestServerVersion Version="Exchange2013"/>' +
-      '</soap:Header>' +
-      '<soap:Body>' +
-      '  <m:CreateItem MessageDisposition="SaveOnly">' +
-      '    <m:SavedItemFolderId>' +
-      '      <t:DistinguishedFolderId Id="drafts"/>' +
-      '    </m:SavedItemFolderId>' +
-      '    <m:Items>' +
-      '      <t:Message>' +
-      '        <t:Subject>' + escapeXml(subject) + '</t:Subject>' +
-      '        <t:Body BodyType="Text">This message was forwarded as an attachment by the Forward as Attachment add-in.</t:Body>' +
-      '        <t:ToRecipients>' +
-      '          <t:Mailbox>' +
-      '            <t:EmailAddress>' + escapeXml(toEmail) + '</t:EmailAddress>' +
-      '          </t:Mailbox>' +
-      '        </t:ToRecipients>' +
-      '      </t:Message>' +
-      '    </m:Items>' +
-      '  </m:CreateItem>' +
-      '</soap:Body>' +
-      '</soap:Envelope>';
-
-    return soapEnvelope;
   }
 
   /**
@@ -181,7 +127,6 @@
   function getResponseClass(responseXml) {
     var parser = new DOMParser();
     var doc = parser.parseFromString(responseXml, "text/xml");
-    // Look for any element with a ResponseClass attribute
     var responseMessage = doc.querySelector("[ResponseClass]");
     if (responseMessage) {
       return responseMessage.getAttribute("ResponseClass");
@@ -215,7 +160,6 @@
   function extractParentItemId(responseXml) {
     var parser = new DOMParser();
     var doc = parser.parseFromString(responseXml, "text/xml");
-    // The CreateAttachmentResponse contains a RootItemId with the updated parent info
     var rootItemId = doc.getElementsByTagNameNS(
       "http://schemas.microsoft.com/exchange/services/2006/types",
       "RootItemId"
@@ -230,7 +174,7 @@
   }
 
   /**
-   * Shows an informational notification banner on the current message.
+   * Shows a notification banner on the current message.
    */
   function showNotification(key, message, type) {
     var notificationType = type === "error"
@@ -246,37 +190,24 @@
   }
 
   /**
-   * Main entry point: Forward the current email as an attachment.
+   * Main entry point: Report the current email as suspicious.
    *
-   * Strategy (three-step EWS approach for on-prem compatibility):
+   * Forwards the email as an attachment to the security team address
+   * defined in config.js using a three-step EWS approach:
    * 1. CreateItem with SaveOnly to create a draft message
    * 2. CreateAttachment to attach the original email as an ItemAttachment
    * 3. SendItem to send the draft with the attachment
-   *
-   * This three-step approach is used because CreateItem with
-   * SendAndSaveCopy does not support inline ItemAttachment references
-   * by ItemId in all Exchange versions.
    */
-  function forwardAsAttachment(event) {
+  function reportSuspiciousEmail(event) {
     var item = Office.context.mailbox.item;
 
     if (!item) {
-      showNotification("fwd-error", "No email is currently open.", "error");
+      showNotification("report-error", "No email is currently open.", "error");
       event.completed();
       return;
     }
 
-    var toEmail = getForwardToEmail();
-    if (!toEmail || toEmail === "archive@example.com") {
-      showNotification(
-        "fwd-error",
-        "Please configure a recipient address in Forward Settings first.",
-        "error"
-      );
-      event.completed();
-      return;
-    }
-
+    var toEmail = ForwardConfig.FORWARD_TO_EMAIL;
     var originalItemId = item.itemId;
     var originalSubject = item.subject || "(no subject)";
     var forwardSubject = ForwardConfig.SUBJECT_PREFIX + originalSubject;
@@ -286,21 +217,21 @@
 
     Office.context.mailbox.makeEwsRequestAsync(draftRequest, function (createResult) {
       if (createResult.status !== Office.AsyncResultStatus.Succeeded) {
-        showNotification("fwd-error", "Failed to create draft: " + createResult.error.message, "error");
+        showNotification("report-error", "Failed to create draft: " + createResult.error.message, "error");
         event.completed();
         return;
       }
 
       var responseClass = getResponseClass(createResult.value);
       if (responseClass !== "Success") {
-        showNotification("fwd-error", "EWS error creating draft. Check permissions.", "error");
+        showNotification("report-error", "EWS error creating draft. Check permissions.", "error");
         event.completed();
         return;
       }
 
       var draftItem = extractItemId(createResult.value);
       if (!draftItem) {
-        showNotification("fwd-error", "Could not parse draft item ID from EWS response.", "error");
+        showNotification("report-error", "Could not parse draft item ID from EWS response.", "error");
         event.completed();
         return;
       }
@@ -314,14 +245,14 @@
 
       Office.context.mailbox.makeEwsRequestAsync(attachRequest, function (attachResult) {
         if (attachResult.status !== Office.AsyncResultStatus.Succeeded) {
-          showNotification("fwd-error", "Failed to attach email: " + attachResult.error.message, "error");
+          showNotification("report-error", "Failed to attach email: " + attachResult.error.message, "error");
           event.completed();
           return;
         }
 
         var attachResponseClass = getResponseClass(attachResult.value);
         if (attachResponseClass !== "Success") {
-          showNotification("fwd-error", "EWS error attaching email. The email may be too large.", "error");
+          showNotification("report-error", "EWS error attaching email. The email may be too large.", "error");
           event.completed();
           return;
         }
@@ -336,21 +267,21 @@
 
         Office.context.mailbox.makeEwsRequestAsync(sendRequest, function (sendResult) {
           if (sendResult.status !== Office.AsyncResultStatus.Succeeded) {
-            showNotification("fwd-error", "Failed to send: " + sendResult.error.message, "error");
+            showNotification("report-error", "Failed to send report: " + sendResult.error.message, "error");
             event.completed();
             return;
           }
 
           var sendResponseClass = getResponseClass(sendResult.value);
           if (sendResponseClass !== "Success") {
-            showNotification("fwd-error", "EWS error sending message.", "error");
+            showNotification("report-error", "EWS error sending report.", "error");
             event.completed();
             return;
           }
 
           showNotification(
-            "fwd-success",
-            "Email forwarded as attachment to " + toEmail,
+            "report-success",
+            "Suspicious email reported to the security team.",
             "info"
           );
           event.completed();
@@ -360,8 +291,7 @@
   }
 
   // Register the function command with Office
-  // This makes it callable from the ribbon button defined in the manifest
   if (Office.actions) {
-    Office.actions.associate("forwardAsAttachment", forwardAsAttachment);
+    Office.actions.associate("reportSuspiciousEmail", reportSuspiciousEmail);
   }
 })();

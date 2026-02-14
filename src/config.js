@@ -1,11 +1,11 @@
 /**
- * Default configuration for the Forward as Attachment add-in.
+ * Configuration for the Report Suspicious Email add-in.
  *
- * FORWARD_TO_EMAIL: Change this to the email address that should
- * receive the forwarded messages. Users can also override this
- * via the Settings task pane (stored in Outlook roaming settings).
+ * FORWARD_TO_EMAIL: The security team email address that receives
+ * reported suspicious emails. This is the same for all users.
+ * Change this before deploying.
  */
 var ForwardConfig = {
-  FORWARD_TO_EMAIL: "archive@example.com",
-  SUBJECT_PREFIX: "FW (as attachment): "
+  FORWARD_TO_EMAIL: "security@example.com",
+  SUBJECT_PREFIX: "[Suspicious] "
 };

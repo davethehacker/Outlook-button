@@ -7,11 +7,11 @@
   xsi:type="MailApp">
 
   <Id>a1b2c3d4-e5f6-7890-abcd-ef1234567890</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.1.0.0</Version>
   <ProviderName>IT Department</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Forward as Attachment"/>
-  <Description DefaultValue="Forwards the currently open email as an attachment to a predefined email address with a single click."/>
+  <DisplayName DefaultValue="Report Suspicious Email"/>
+  <Description DefaultValue="Reports a suspicious email by forwarding it as an attachment to the security team."/>
 
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-80.png"/>
@@ -36,7 +36,7 @@
   <FormSettings>
     <Form xsi:type="ItemRead">
       <DesktopSettings>
-        <SourceLocation DefaultValue="https://localhost:3000/src/taskpane/taskpane.html"/>
+        <SourceLocation DefaultValue="https://localhost:3000/src/commands/commands.html"/>
         <RequestedHeight>250</RequestedHeight>
       </DesktopSettings>
     </Form>
@@ -67,15 +67,15 @@
 
           <ExtensionPoint xsi:type="MessageReadCommandSurface">
             <OfficeTab id="TabDefault">
-              <Group id="ForwardGroup">
+              <Group id="ReportGroup">
                 <Label resid="groupLabel"/>
 
-                <!-- Primary button: Forward as Attachment -->
-                <Control xsi:type="Button" id="ForwardAsAttachmentBtn">
-                  <Label resid="forwardBtnLabel"/>
+                <!-- Button: Report Suspicious Email -->
+                <Control xsi:type="Button" id="ReportSuspiciousEmailBtn">
+                  <Label resid="reportBtnLabel"/>
                   <Supertip>
-                    <Title resid="forwardBtnLabel"/>
-                    <Description resid="forwardBtnDesc"/>
+                    <Title resid="reportBtnLabel"/>
+                    <Description resid="reportBtnDesc"/>
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="icon16"/>
@@ -83,24 +83,7 @@
                     <bt:Image size="80" resid="icon80"/>
                   </Icon>
                   <Action xsi:type="ExecuteFunction">
-                    <FunctionName>forwardAsAttachment</FunctionName>
-                  </Action>
-                </Control>
-
-                <!-- Secondary button: Open Settings -->
-                <Control xsi:type="Button" id="OpenSettingsBtn">
-                  <Label resid="settingsBtnLabel"/>
-                  <Supertip>
-                    <Title resid="settingsBtnLabel"/>
-                    <Description resid="settingsBtnDesc"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="icon16"/>
-                    <bt:Image size="32" resid="icon32"/>
-                    <bt:Image size="80" resid="icon80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <SourceLocation resid="taskPaneUrl"/>
+                    <FunctionName>reportSuspiciousEmail</FunctionName>
                   </Action>
                 </Control>
 
@@ -121,18 +104,15 @@
 
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="https://localhost:3000/src/commands/commands.html"/>
-        <bt:Url id="taskPaneUrl" DefaultValue="https://localhost:3000/src/taskpane/taskpane.html"/>
       </bt:Urls>
 
       <bt:ShortStrings>
-        <bt:String id="groupLabel" DefaultValue="Forward Tools"/>
-        <bt:String id="forwardBtnLabel" DefaultValue="Forward as Attachment"/>
-        <bt:String id="settingsBtnLabel" DefaultValue="Forward Settings"/>
+        <bt:String id="groupLabel" DefaultValue="Security"/>
+        <bt:String id="reportBtnLabel" DefaultValue="Report Suspicious Email"/>
       </bt:ShortStrings>
 
       <bt:LongStrings>
-        <bt:String id="forwardBtnDesc" DefaultValue="Forwards the current email as an attachment to the configured recipient address."/>
-        <bt:String id="settingsBtnDesc" DefaultValue="Configure the recipient email address and other forwarding settings."/>
+        <bt:String id="reportBtnDesc" DefaultValue="Reports this email as suspicious by forwarding it as an attachment to the security team."/>
       </bt:LongStrings>
     </Resources>
 
