@@ -1,6 +1,6 @@
-# Outlook Forward as Attachment
+# Report Suspicious Email – Outlook Add-in
 
-An Office Web Add-in for Outlook that adds a ribbon button to forward the currently open email **as an attachment** to a predefined email address with a single click.
+An Office Web Add-in for Outlook that adds a **"Report Suspicious Email"** ribbon button. One click forwards the currently open email as an attachment to the security team.
 
 ## Why Office Web Add-in?
 
@@ -31,18 +31,14 @@ Key advantages:
 ## Project Structure
 
 ```
-├── manifest.xml              # Office Add-in manifest (ribbon buttons, permissions)
+├── manifest.xml              # Office Add-in manifest (ribbon button, permissions)
 ├── package.json              # Dev dependencies and scripts
 ├── generate-icons.js         # Script to generate placeholder icons
 ├── src/
-│   ├── config.js             # Default forward-to email address
-│   ├── commands/
-│   │   ├── commands.html     # Function command host page
-│   │   └── commands.js       # Ribbon button handler (EWS forward logic)
-│   └── taskpane/
-│       ├── taskpane.html     # Settings UI
-│       ├── taskpane.js       # Settings logic
-│       └── taskpane.css      # Settings styles
+│   ├── config.js             # Security team email address (org-wide)
+│   └── commands/
+│       ├── commands.html     # Function command host page
+│       └── commands.js       # Ribbon button handler (EWS forward logic)
 └── assets/
     ├── icon-16.png           # Ribbon button icons
     ├── icon-32.png
@@ -52,25 +48,26 @@ Key advantages:
 
 ## How It Works
 
-1. User clicks **"Forward as Attachment"** on the Outlook ribbon
-2. The add-in executes a three-step EWS operation via `makeEwsRequestAsync`:
-   - **Step 1**: Creates a draft message addressed to the configured recipient
+1. User opens a suspicious email in Outlook
+2. User clicks **"Report Suspicious Email"** on the ribbon
+3. The add-in executes a three-step EWS operation via `makeEwsRequestAsync`:
+   - **Step 1**: Creates a draft message addressed to the security team
    - **Step 2**: Attaches the original email as an `ItemAttachment` (.eml)
    - **Step 3**: Sends the draft and saves to Sent Items
-3. A notification banner confirms success or reports errors
+4. A notification banner confirms: *"Suspicious email reported to the security team."*
 
-The recipient address is configurable via the **"Forward Settings"** task pane button, and is persisted in Outlook roaming settings (synced across devices).
+The recipient address is configured centrally in `src/config.js` — the same for all users.
 
 ## Setup
 
-### 1. Configure the Default Recipient
+### 1. Configure the Security Team Address
 
-Edit `src/config.js` and change the `FORWARD_TO_EMAIL` value:
+Edit `src/config.js` and set the security team email:
 
 ```javascript
 var ForwardConfig = {
-  FORWARD_TO_EMAIL: "archive@yourcompany.com",
-  SUBJECT_PREFIX: "FW (as attachment): "
+  FORWARD_TO_EMAIL: "security@yourcompany.com",
+  SUBJECT_PREFIX: "[Suspicious] "
 };
 ```
 
@@ -80,14 +77,13 @@ In `manifest.xml`, replace all `https://localhost:3000` URLs with your productio
 
 ```xml
 <bt:Url id="functionFile" DefaultValue="https://your-server.com/src/commands/commands.html"/>
-<bt:Url id="taskPaneUrl" DefaultValue="https://your-server.com/src/taskpane/taskpane.html"/>
 ```
 
 Also update `<IconUrl>`, `<HighResolutionIconUrl>`, `<AppDomains>`, and the `<bt:Image>` entries.
 
 ### 3. Generate a Unique Add-in ID
 
-Replace the `<Id>` in `manifest.xml` with a new GUID for your organization. You can generate one at https://www.guidgenerator.com/ or via PowerShell:
+Replace the `<Id>` in `manifest.xml` with a new GUID for your organization:
 
 ```powershell
 [guid]::NewGuid().ToString()
