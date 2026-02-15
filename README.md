@@ -33,12 +33,17 @@ Key advantages:
 ```
 ├── manifest.xml              # Office Add-in manifest (ribbon button, permissions)
 ├── package.json              # Dev dependencies and scripts
+├── Dockerfile                # Container image for the HTTPS server
+├── docker-compose.yml        # Docker Compose service definition
 ├── generate-icons.js         # Script to generate placeholder icons
 ├── src/
 │   ├── config.js             # Security team email address (org-wide)
 │   └── commands/
 │       ├── commands.html     # Function command host page
 │       └── commands.js       # Ribbon button handler (EWS forward logic)
+├── certs/                    # TLS certificates (bind-mounted, not committed)
+│   ├── cert.pem
+│   └── key.pem
 └── assets/
     ├── icon-16.png           # Ribbon button icons
     ├── icon-32.png
@@ -93,7 +98,42 @@ Replace the `<Id>` in `manifest.xml` with a new GUID for your organization:
 
 The generated icons are functional placeholders. Replace the files in `assets/` with your organization's branded icons at sizes 16x16, 32x32, 64x64, and 80x80 pixels (PNG format).
 
-## Development
+## Deployment with Docker
+
+### 1. Place TLS Certificates
+
+Copy your TLS certificate and private key into the `certs/` directory:
+
+```bash
+mkdir -p certs
+cp /path/to/your/cert.pem certs/cert.pem
+cp /path/to/your/key.pem  certs/key.pem
+```
+
+For local development you can generate a self-signed pair:
+
+```bash
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 \
+  -keyout certs/key.pem -out certs/cert.pem \
+  -days 365 -nodes -subj '/CN=localhost'
+```
+
+### 2. Start the Server
+
+```bash
+docker compose up -d
+```
+
+The add-in will be served at `https://localhost:3000`. The `certs/` directory is bind-mounted read-only into the container — replace the files and restart to rotate certificates.
+
+### 3. Stop the Server
+
+```bash
+docker compose down
+```
+
+## Development (without Docker)
 
 ### Local Development Server
 
